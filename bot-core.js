@@ -7,6 +7,7 @@
 //grab the discord 'library'
 const { Client, GatewayIntentBits, MessageAttachment, EmbedBuilder, WebhookClient, ChannelType, Partials, AuditLogEvent, Events } = require ('discord.js');
 //make the bot client object and register intents (events)
+const { handleBugCommand } = require ('./bug-analysis.js');
 const botClient = new Client({ 
     intents: [
         GatewayIntentBits.Guilds,
@@ -39,6 +40,12 @@ const streamerRoleName = 'Patreon Legend';
 
 //the discord
 const discordDetails = "503971787718131713";
+
+//github project of each category, used by the !bug command (authors only, inside a bug report post)
+const bugReportProjects = {
+    [categoryDetailsDamageMeter]: { name: "Details! Damage Meter", repo: "Tercioo/Details-Damage-Meter" },
+    [categoryPlaterNameplates]: { name: "Plater Nameplates", repo: "Tercioo/Plater-Nameplates" },
+};
 
 //some sleeping
 function sleep(ms) {
@@ -141,7 +148,7 @@ function getCommandResponse(parentId, command)
             switch (command)
             {
                 case 'commands':
-                return `General: faq
+                return `General: faq, bug (authors only, inside a bug report post)
                 Plater: version, scale, error, alpha
                 Plater UnitFrames: version, error, alpha
                 Details: report, aggro, classic, nickname, elvui, mythic, reinstall, scale, alpha, error, reset, skin, combatlog, version, fade`;
@@ -371,6 +378,21 @@ botClient.on('messageCreate', async (message) => {
         parentId = message.channel.parent.parentId;
     } else {
         parentId = message.channel.parentId;
+    }
+
+    if (command === 'bug')
+    {
+        const isAuthor = Boolean(message.member) && message.member.roles.cache.some(role => (role.id === roleAuthors || role.id === roleDetailsAuthor));
+        handleBugCommand(message, {
+            project: bugReportProjects[parentId],
+            isAuthor: isAuthor,
+            reportError: async (err) => {
+                const logs = await botClient.channels.fetch(modLogChannel);
+                const embed = createErrorEmbed('Issue during !bug analysis', String(err.stack).slice(0, 3900));
+                logs.send({ embeds: [embed] }).catch((err) => { console.log(err) });
+            },
+        }).catch((err) => { console.log(err) });
+        return;
     }
 
     const response = getCommandResponse(parentId, command);

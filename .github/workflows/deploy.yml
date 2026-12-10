@@ -33,5 +33,5 @@ jobs:
             docker build -t details-discord-bot .
             docker rm -f details-discord-bot 2>/dev/null || true
             set -a; . /root/discord-bot.env; set +a
-            docker run -d --name details-discord-bot --restart unless-stopped -e TOKENID details-discord-bot
+            docker run -d --name details-discord-bot --restart unless-stopped -e TOKENID -e ANTHROPIC_API_KEY -e GITHUB_TOKEN -e BUG_MODEL details-discord-bot
             docker ps --filter name=details-discord-bot --format '{{.Names}} {{.Status}}'
