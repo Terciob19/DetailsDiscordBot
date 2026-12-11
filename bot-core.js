@@ -7,7 +7,7 @@
 //grab the discord 'library'
 const { Client, GatewayIntentBits, MessageAttachment, EmbedBuilder, WebhookClient, ChannelType, Partials, AuditLogEvent, Events } = require ('discord.js');
 //make the bot client object and register intents (events)
-const { handleBugCommand } = require ('./bug-analysis.js');
+const { handleBugCommand, askForVersionIfMissing } = require ('./bug-analysis.js');
 const botClient = new Client({ 
     intents: [
         GatewayIntentBits.Guilds,
@@ -43,9 +43,24 @@ const discordDetails = "503971787718131713";
 
 //github project of each category, used by the !bug command (authors only, inside a bug report post)
 const bugReportProjects = {
-    [categoryDetailsDamageMeter]: { name: "Details! Damage Meter", repo: "Tercioo/Details-Damage-Meter" },
-    [categoryPlaterNameplates]: { name: "Plater Nameplates", repo: "Tercioo/Plater-Nameplates" },
+    [categoryDetailsDamageMeter]: {
+        name: "Details! Damage Meter",
+        repo: "Tercioo/Details-Damage-Meter",
+        //what the version looks like, used to check new bug report posts for it
+        versionHint: `A Details! version is what the "/details version" command prints, for example "VFCPM 15471 RELEASE 12.1.7" or "WD 10288 ALPHA 21 10.0.2": a short letter code, a build number, the word RELEASE or ALPHA with a number, then the game version. A build number given as the Details version, such as "Details 15471", also counts. When the report is about a Details plugin, the version of that plugin also counts.`,
+    },
+    [categoryPlaterNameplates]: {
+        name: "Plater Nameplates",
+        repo: "Tercioo/Plater-Nameplates",
+        versionHint: `A Plater version is what the "/plater version" command prints, for example "Plater-v632-Midnight-Retail - DF v650 - 12.0.7 - Default": the Plater version tag, the DetailsFramework (DF) version, the game version, and the profile name. The Plater version tag by itself, such as "Plater v632", also counts.`,
+    },
 };
+
+//forum channels where new posts are checked for the addon version
+const bugReportForums = [
+    "1182377478845628578", //details-bug-report
+    "1020778737341567056", //plater-bug-reports
+];
 
 //some sleeping
 function sleep(ms) {
@@ -399,6 +414,23 @@ botClient.on('messageCreate', async (message) => {
     
     if (response) sendMessage(message, response, user);
 
+})
+
+//a new post in a bug report forum: when the addon version is missing, post the text of the "!version" command
+botClient.on('threadCreate', async (thread, newlyCreated) => {
+    try {
+        if (!newlyCreated) return;
+        const forum = thread.parent;
+        if (!forum || !bugReportForums.includes(forum.id)) return;
+
+        const project = bugReportProjects[forum.parentId];
+        const versionText = getCommandResponse(forum.parentId, 'version');
+        if (!project || !project.versionHint || !versionText) return;
+
+        await askForVersionIfMissing(thread, { project: project, versionText: versionText });
+    } catch (err) {
+        console.log(err);
+    }
 })
 
 botClient.on('guildBanAdd', async (guildBan) => {

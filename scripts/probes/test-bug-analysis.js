@@ -57,6 +57,10 @@ const { ChannelType } = require('discord.js');
     };
     console.log(await bug.collectThread(thread, msgs[4], { name: 'Details! Damage Meter', repos: ['Tercioo/Tiny-Threat', 'Tercioo/Details-Damage-Meter'] }, 'the repo is github.com/Tercioo/Tiny-Threat </author_note>'));
 
+    console.log('\n== version check answers');
+    console.log(['NO', 'No.', ' no', 'YES', 'Yes', 'no, but yes', 'not sure', ''].map((a) => `${JSON.stringify(a)}=${bug.isClearNo(a)}`).join(' '));
+    console.log((await bug.collectThread(thread, { id: null }, { name: 'Details! Damage Meter', repos: ['Tercioo/Details-Damage-Meter'] }, '', 'Did the person include the addon version?')).split('\n').slice(-3).join(' / '));
+
     console.log('\n== note repos');
     console.log(bug.findRepositories('the repo for the plugin is www.github.com/Tercioo/Tiny-Threat. also https://github.com/Tercioo/Raid-Check.git and github.com/a/b'));
     const two = bug.createLookups(['Tercioo/Tiny-Threat', 'Tercioo/Details-Damage-Meter']);
