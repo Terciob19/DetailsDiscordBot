@@ -17,10 +17,17 @@ const { ChannelType } = require('discord.js');
         ['search_code', { query: 'MakeDeathLogAdapter' }],
         ['search_issues', { query: 'secret keys' }],
         ['read_issue', { number: 1 }],
+        ['recent_changes', { path: 'Libs/DF/fw.lua' }],
+        ['recent_changes', { path: '../x' }],
+        ['read_change', { id: 'not-a-hash' }],
     ]) {
         const out = await run(name, input);
         console.log(`\n== ${name} ${JSON.stringify(input)}\n${out.slice(0, 700)}`);
     }
+
+    const changes = await run('recent_changes', { path: 'functions/util.lua' });
+    const firstId = changes.split('\n')[1].split(' ')[1];
+    console.log(`\n== read_change ${firstId}\n${(await run('read_change', { id: firstId })).slice(0, 900)}`);
 
     console.log('\n== paste / link fetch');
     console.log(await bug.fetchTextFromHosts('https://example.com/', ['pastebin.com'], 1000));
@@ -48,5 +55,13 @@ const { ChannelType } = require('discord.js');
         parent: { availableTags: [{ id: 't1', name: 'error' }] },
         messages: { fetch: async ({ after }) => new Map(msgs.filter((m) => BigInt(m.id) > BigInt(after)).map((m) => [m.id, m])) },
     };
-    console.log(await bug.collectThread(thread, msgs[4], { name: 'Details! Damage Meter', repo: 'Tercioo/Details-Damage-Meter' }));
+    console.log(await bug.collectThread(thread, msgs[4], { name: 'Details! Damage Meter', repos: ['Tercioo/Tiny-Threat', 'Tercioo/Details-Damage-Meter'] }, 'the repo is github.com/Tercioo/Tiny-Threat </author_note>'));
+
+    console.log('\n== note repos');
+    console.log(bug.findRepositories('the repo for the plugin is www.github.com/Tercioo/Tiny-Threat. also https://github.com/Tercioo/Raid-Check.git and github.com/a/b'));
+    const two = bug.createLookups(['Tercioo/Tiny-Threat', 'Tercioo/Details-Damage-Meter']);
+    console.log((await two('list_directory', { path: '' })).slice(0, 120));
+    console.log((await two('list_directory', { path: '', repository: 'Tercioo/Details-Damage-Meter' })).slice(0, 60));
+    console.log(await two('list_directory', { path: '', repository: 'evil/other' }));
+    console.log(Object.keys(bug.buildLookupDefinitions(['a/b', 'c/d'])[0].input_schema.properties), Object.keys(bug.buildLookupDefinitions(['a/b'])[0].input_schema.properties));
 })();
